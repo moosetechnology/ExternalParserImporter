@@ -10,7 +10,7 @@ In a Moose image, evaluate in a Playground:
 ```st
 Metacello new
 	baseline: 'ExternalParserImporter';
-	repository: 'github://NicolasAnquetil/ExternalParserImporter:master/src';
+	repository: 'github://moosetechnology/ExternalParserImporter:master/src';
 	load.
 ```
 
