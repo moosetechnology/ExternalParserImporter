@@ -3,6 +3,9 @@ I load the ExternalParserImporter repository: Famix-Importer-Core, the language-
 
 Collaborators: Metacello; BaselineOfFamix (moosetechnology/Famix, groups Core and Minimal) for MooseModel and MooseEntity, loaded only when the image has no Famix (a Moose image already has it).
 
+Invariants:
+- Famix is a dependency only in an image without BaselineOfFamix (attribute #NeedsFamix, see #customProjectAttributes).
+
 Groups:
 - default, core: Famix-Importer-Core
 - tests: core and Famix-Importer-Core-Tests

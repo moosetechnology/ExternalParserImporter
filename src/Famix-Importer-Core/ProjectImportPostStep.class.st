@@ -3,6 +3,9 @@ I am the last step of an import: work on the finished model, such as sanity chec
 
 Collaborators: the importer and its model; a language subclass decides what to check or do (and may record each problem with the importer's error handler, an entity as context, so that all problems are reported).
 
+Invariants:
+- I run last, on a finished model.
+
 Main API: `#runOn: anImporter`, in a language subclass. A language without post-import work does not put me in its steps.
 "
 Class {

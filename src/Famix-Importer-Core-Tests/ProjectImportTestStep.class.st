@@ -3,6 +3,9 @@ I am an import step for tests: my description is given, and my work is a block t
 
 Collaborators: FamixTestProjectImporter, FamixProjectImporterTest.
 
+Invariants:
+- my action receives the importer that runs me; my description does not change.
+
 Main API:
 ```st
 ProjectImportTestStep description: 'Create model' action: [ :importer | ... ].

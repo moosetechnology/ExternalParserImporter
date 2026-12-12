@@ -3,6 +3,9 @@ I am a FamixProjectImporter for tests: my steps record that they ran, one of the
 
 Collaborators: FamixProjectImporterTest, ProjectImportTestStep.
 
+Invariants:
+- `ranSteps` only lists the steps that reached their end: 'Failing step' never does.
+
 Main API: `#ranSteps` (selectors of the steps that ran to their end, in order), `#usedWorkFolder` (the work folder the last step got).
 "
 Class {
