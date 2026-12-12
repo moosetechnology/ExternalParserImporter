@@ -49,9 +49,9 @@ FamixTestProjectImporter >> failingStep [
 FamixTestProjectImporter >> importSteps [
 
 	^ {
-		  ('Create model' -> #createModel).
-		  ('Failing step' -> #failingStep).
-		  ('Post import sanity checks' -> #postImportChecks) }
+		  (ProjectImportTestStep description: 'Create model' action: [ :importer | importer createModel ]).
+		  (ProjectImportTestStep description: 'Failing step' action: [ :importer | importer failingStep ]).
+		  (ProjectImportTestStep description: 'Post import sanity checks' action: [ :importer | importer postImportChecks ]) }
 ]
 
 { #category : 'initialization' }

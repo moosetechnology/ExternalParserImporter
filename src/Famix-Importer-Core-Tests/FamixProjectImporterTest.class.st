@@ -63,7 +63,14 @@ FamixProjectImporterTest >> testFailingStepIsRecordedAndImportGoesOn [
 	importer import.
 	self assert: importer hasErrors.
 	self assert: importer errors size equals: 1.
-	self assert: importer errors first key equals: 'failingStep'
+	self assert: importer errors first key equals: 'Failing step'
+]
+
+{ #category : 'tests' }
+FamixProjectImporterTest >> testGetSourcesStep [
+
+	(ProjectImportGetSourcesStep extensions: #( 'php' )) runOn: importer.
+	self assertCollection: (importer sourceFiles collect: [ :file | file basename ]) hasSameElements: #( 'a.php' 'b.php' )
 ]
 
 { #category : 'tests' }

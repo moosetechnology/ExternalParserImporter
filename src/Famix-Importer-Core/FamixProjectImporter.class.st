@@ -1,10 +1,11 @@
 "
 I am the abstract importer of a source project into a Famix model, whatever its language. I hold what does not depend on the language: the source folder, the file encoding, error management, the run of the import steps, and file helpers. Generalized from FamixFortranImporter.
 
-A subclass gives the steps of its language in `#importSteps`: for instance parse the sources to an AST, turn the AST into Famix (directly, or through an intermediate representation), resolve symbols. Each step is a method of the subclass.
+A subclass gives the steps of its language in `#importSteps`: ProjectImportStep instances, run in order (`#import`), each one in the error handler with its description as context. The generic steps are get-sources, get-AST, AST-to-Famix, resolve-symbols and post-import (ProjectImportGetSourcesStep, ProjectImportGetASTStep…); a language subclasses the ones it needs. I am the context of the steps: they read their inputs from me and store their results in me (`sourceFiles`, `famixModel`, and slots of my subclass).
 
 Collaborators:
 - FamixImportErrorManager (`errorHandler`): runs each step and records its errors.
+- ProjectImportStep and its subclasses: the steps.
 - the Famix model of the language (`famixModel`), set by the steps.
 
 Invariants:
@@ -23,7 +24,7 @@ importer errors.
 - `#stopOnError:` true to stop at the first error (debugging)
 - `#withSanityChecks:` run `#checkEntity:` on every entity after the import
 
-Subclasses define `#importSteps` and may redefine `#checkEntity:`.
+Subclasses define `#importSteps` (an Array of ProjectImportStep) and may redefine `#checkEntity:`.
 "
 Class {
 	#name : 'FamixProjectImporter',
@@ -33,7 +34,8 @@ Class {
 		'srcFolder',
 		'defaultFileEncoding',
 		'errorHandler',
-		'withSanityChecks'
+		'withSanityChecks',
+		'sourceFiles'
 	],
 	#category : 'Famix-Importer-Core-Importer',
 	#package : 'Famix-Importer-Core',
@@ -64,7 +66,7 @@ FamixProjectImporter >> checkEntity: anEntity [
 	
 ]
 
-{ #category : 'private - files' }
+{ #category : 'files' }
 FamixProjectImporter >> collectFilesIn: aFileReference [
 	"Answers the files in aFileReference and its sub-folders, or aFileReference itself if it is a file"
 
@@ -73,7 +75,7 @@ FamixProjectImporter >> collectFilesIn: aFileReference [
 		  ifFalse: [ { aFileReference } ]
 ]
 
-{ #category : 'private - files' }
+{ #category : 'files' }
 FamixProjectImporter >> collectFilesIn: aFileReference withExtensions: extensions [
 
 	^ (self collectFilesIn: aFileReference) select: [ :file | extensions includes: file extension ]
@@ -145,7 +147,7 @@ FamixProjectImporter >> hasErrors [
 
 { #category : 'run' }
 FamixProjectImporter >> import [
-	"Runs the import steps in order, each in the error handler, and answers the Famix model"
+	"Runs the import steps in order, each in the error handler with its description as context, and answers the Famix model"
 
 	| steps |
 	srcFolder ifNil: [ Warning signal: 'Set source folder first' ].
@@ -154,15 +156,15 @@ FamixProjectImporter >> import [
 		job max: steps size.
 		steps withIndexDo: [ :step :i |
 				job
-					title: step key;
+					title: step description;
 					currentValue: i - 1.
-				errorHandler handleErrorsFor: step value running: [ self perform: step value ] ] ] asJob run.
+				errorHandler handleErrorsFor: step description running: [ step runOn: self ] ] ] asJob run.
 	^ famixModel
 ]
 
 { #category : 'run' }
 FamixProjectImporter >> importSteps [
-	"Answers the steps of the import, in order: an Array of label -> selector, each selector a method of the receiver"
+	"Answers the steps of the import, in order: ProjectImportStep instances"
 
 	^ self subclassResponsibility
 ]
@@ -182,6 +184,19 @@ FamixProjectImporter >> postImportChecks [
 
 	withSanityChecks ifFalse: [ ^ self ].
 	famixModel entities do: [ :entity | errorHandler handleErrorsFor: entity asString running: [ self checkEntity: entity ] ]
+]
+
+{ #category : 'accessing' }
+FamixProjectImporter >> sourceFiles [
+	"The source files to import, chosen by a get-sources step"
+
+	^ sourceFiles
+]
+
+{ #category : 'accessing' }
+FamixProjectImporter >> sourceFiles: files [
+
+	sourceFiles := files
 ]
 
 { #category : 'accessing' }
