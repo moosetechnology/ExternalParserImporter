@@ -88,18 +88,6 @@ FamixProjectImporterTest >> testImportRunsStepsInOrder [
 ]
 
 { #category : 'tests' }
-FamixProjectImporterTest >> testSanityChecksRecordBadEntities [
-
-	| model |
-	model := MooseModel new.
-	model add: MooseEntity new.
-	importer famixModel: model.
-	importer badEntities: model entities.
-	importer postImportChecks.
-	self assert: importer errors size equals: 1
-]
-
-{ #category : 'tests' }
 FamixProjectImporterTest >> testSourceFolderAcceptsString [
 
 	importer sourceFolder: '/tmp/project'.
@@ -114,14 +102,32 @@ FamixProjectImporterTest >> testStopOnError [
 ]
 
 { #category : 'tests' }
-FamixProjectImporterTest >> testWithoutSanityChecks [
+FamixProjectImporterTest >> testWorkFolderIsDeletedAfterImport [
 
-	| model |
-	model := MooseModel new.
-	model add: MooseEntity new.
-	importer famixModel: model.
-	importer badEntities: model entities.
-	importer withSanityChecks: false.
-	importer postImportChecks.
-	self deny: importer hasErrors
+	importer import.
+	self deny: importer usedWorkFolder exists
+]
+
+{ #category : 'tests' }
+FamixProjectImporterTest >> testWorkFolderIsKeptWhenStoppingOnError [
+
+	| folder |
+	folder := importer workFolder.
+	importer stopOnError: true.
+	[ importer import ]
+		on: Error
+		do: [ :error | error return: nil ].
+	self assert: folder exists.
+	folder deleteAll
+]
+
+{ #category : 'tests' }
+FamixProjectImporterTest >> testWorkFoldersAreUnique [
+
+	| other |
+	other := FamixTestProjectImporter new.
+	self deny: importer workFolder equals: other workFolder.
+	self assert: importer workFolder isDirectory.
+	importer deleteWorkFolder.
+	other deleteWorkFolder
 ]

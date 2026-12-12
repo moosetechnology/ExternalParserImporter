@@ -11,6 +11,7 @@ Collaborators:
 Invariants:
 - `#import` needs the source folder.
 - every step runs inside the error handler: an error in one step is recorded and the import goes on, unless `#stopOnError: true`.
+- `workFolder`: a folder of the import's own (unique name under the system temp folder) for the files the steps write; created at first use, deleted at the end of `#import`, kept when stopping on errors (debugging).
 
 Main API:
 ```st
@@ -22,9 +23,8 @@ importer errors.
 - `#sourceFolder:` String or FileReference
 - `#defaultFileEncoding:` see `ZnCharacterEncoder knownEncodingIdentifiers`
 - `#stopOnError:` true to stop at the first error (debugging)
-- `#withSanityChecks:` run `#checkEntity:` on every entity after the import
 
-Subclasses define `#importSteps` (an Array of ProjectImportStep) and may redefine `#checkEntity:`.
+Subclasses define `#importSteps` (an Array of ProjectImportStep). Post-import work, such as sanity checks, is a language subclass of ProjectImportPostStep.
 "
 Class {
 	#name : 'FamixProjectImporter',
@@ -34,8 +34,8 @@ Class {
 		'srcFolder',
 		'defaultFileEncoding',
 		'errorHandler',
-		'withSanityChecks',
-		'sourceFiles'
+		'sourceFiles',
+		'workFolder'
 	],
 	#category : 'Famix-Importer-Core-Importer',
 	#package : 'Famix-Importer-Core',
@@ -57,13 +57,6 @@ FamixProjectImporter >> appendPath: aPath toParent: aFolder [
 	parent := self appendPath: aPath parent toParent: aFolder.
 	parent ensureCreateDirectory.
 	^ parent / aPath basename
-]
-
-{ #category : 'run' }
-FamixProjectImporter >> checkEntity: anEntity [
-	"Checks anEntity after the import, signalling an error for a problem. No check by default"
-
-	
 ]
 
 { #category : 'files' }
@@ -99,6 +92,15 @@ FamixProjectImporter >> defaultFileEncoding: aString [
 	"see `ZnCharacterEncoder knownEncodingIdentifiers` for the possible values"
 
 	defaultFileEncoding := aString
+]
+
+{ #category : 'files' }
+FamixProjectImporter >> deleteWorkFolder [
+	"The work folder is nil when no step used it"
+
+	workFolder ifNil: [ ^ self ].
+	workFolder deleteAll.
+	workFolder := nil
 ]
 
 { #category : 'private - files' }
@@ -147,7 +149,7 @@ FamixProjectImporter >> hasErrors [
 
 { #category : 'run' }
 FamixProjectImporter >> import [
-	"Runs the import steps in order, each in the error handler with its description as context, and answers the Famix model"
+	"Runs the import steps in order, each in the error handler with its description as context, and answers the Famix model. The work folder is deleted at the end, unless stopping on errors (it is kept for debugging)"
 
 	| steps |
 	srcFolder ifNil: [ Warning signal: 'Set source folder first' ].
@@ -159,6 +161,7 @@ FamixProjectImporter >> import [
 					title: step description;
 					currentValue: i - 1.
 				errorHandler handleErrorsFor: step description running: [ step runOn: self ] ] ] asJob run.
+	self stopOnError ifFalse: [ self deleteWorkFolder ].
 	^ famixModel
 ]
 
@@ -174,16 +177,7 @@ FamixProjectImporter >> initialize [
 
 	super initialize.
 	defaultFileEncoding := 'utf8'.
-	withSanityChecks := true.
 	errorHandler := FamixImportErrorManager new
-]
-
-{ #category : 'run' }
-FamixProjectImporter >> postImportChecks [
-	"A step subclasses may put last in #importSteps"
-
-	withSanityChecks ifFalse: [ ^ self ].
-	famixModel entities do: [ :entity | errorHandler handleErrorsFor: entity asString running: [ self checkEntity: entity ] ]
 ]
 
 { #category : 'accessing' }
@@ -224,14 +218,10 @@ FamixProjectImporter >> stopOnError: aBoolean [
 	errorHandler stopOnError: aBoolean
 ]
 
-{ #category : 'accessing' }
-FamixProjectImporter >> withSanityChecks [
+{ #category : 'files' }
+FamixProjectImporter >> workFolder [
+	"A folder of its own for the files the steps write, under the system temp folder, created at first use"
 
-	^ withSanityChecks
-]
-
-{ #category : 'accessing' }
-FamixProjectImporter >> withSanityChecks: aBoolean [
-
-	withSanityChecks := aBoolean
+	^ workFolder ifNil: [
+		  workFolder := (FileLocator temp / ('project-import-' , UUID new asString)) asFileReference ensureCreateDirectory ]
 ]

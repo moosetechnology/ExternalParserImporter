@@ -1,32 +1,20 @@
 "
-I am a FamixProjectImporter for tests: my steps record that they ran, one of them fails, and my entity check fails on the entities given in `badEntities`.
+I am a FamixProjectImporter for tests: my steps record that they ran, one of them fails, and the last one uses the work folder.
 
-Collaborators: FamixProjectImporterTest.
+Collaborators: FamixProjectImporterTest, ProjectImportTestStep.
 
-Main API: `#ranSteps` (selectors of the steps that ran to their end, in order), `#badEntities:`.
+Main API: `#ranSteps` (selectors of the steps that ran to their end, in order), `#usedWorkFolder` (the work folder the last step got).
 "
 Class {
 	#name : 'FamixTestProjectImporter',
 	#superclass : 'FamixProjectImporter',
 	#instVars : [
 		'ranSteps',
-		'badEntities'
+		'usedWorkFolder'
 	],
 	#category : 'Famix-Importer-Core-Tests',
 	#package : 'Famix-Importer-Core-Tests'
 }
-
-{ #category : 'accessing' }
-FamixTestProjectImporter >> badEntities: entities [
-
-	badEntities := entities
-]
-
-{ #category : 'run' }
-FamixTestProjectImporter >> checkEntity: anEntity [
-
-	(badEntities includes: anEntity) ifTrue: [ self error: 'bad entity' ]
-]
 
 { #category : 'run' }
 FamixTestProjectImporter >> createModel [
@@ -51,19 +39,25 @@ FamixTestProjectImporter >> importSteps [
 	^ {
 		  (ProjectImportTestStep description: 'Create model' action: [ :importer | importer createModel ]).
 		  (ProjectImportTestStep description: 'Failing step' action: [ :importer | importer failingStep ]).
-		  (ProjectImportTestStep description: 'Post import sanity checks' action: [ :importer | importer postImportChecks ]) }
+		  (ProjectImportTestStep description: 'Use work folder' action: [ :importer | usedWorkFolder := importer workFolder ]) }
 ]
 
 { #category : 'initialization' }
 FamixTestProjectImporter >> initialize [
 
 	super initialize.
-	ranSteps := OrderedCollection new.
-	badEntities := #(  )
+	ranSteps := OrderedCollection new
 ]
 
 { #category : 'accessing' }
 FamixTestProjectImporter >> ranSteps [
 
 	^ ranSteps
+]
+
+{ #category : 'accessing' }
+FamixTestProjectImporter >> usedWorkFolder [
+	"The work folder as the last step saw it"
+
+	^ usedWorkFolder
 ]
